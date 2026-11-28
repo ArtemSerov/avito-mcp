@@ -28,6 +28,26 @@
           "example": "Bearer ACCESS_TOKEN",
           "type": "string"
         }
+      },
+      "XIsEmployee": {
+        "deprecated": true,
+        "description": "Устаревший заголовок, используйте X-Employee-Of. Пользователь работает от имени сотрудника компании.\n",
+        "in": "header",
+        "name": "X-Is-Employee",
+        "schema": {
+          "nullable": true,
+          "type": "boolean"
+        }
+      },
+      "XEmployeeOf": {
+        "description": "Идентификатор компании, от имени которой работает сотрудник.",
+        "in": "header",
+        "name": "X-Employee-Of",
+        "schema": {
+          "minimum": 1,
+          "nullable": true,
+          "type": "integer"
+        }
       }
     },
     "schemas": {
@@ -243,7 +263,7 @@
   "paths": {
     "/checkAhUserV1": {
       "get": {
-        "description": "Ручка для получения информации по ИА для пользователя",
+        "description": "Устаревший метод, используйте /checkAhUserV2 либо /getAhInfoV1. Ручка для получения информации по ИА для пользователя",
         "operationId": "checkAhUserV1",
         "responses": {
           "200": {
@@ -359,7 +379,8 @@
             "ClientCredentials": []
           }
         ],
-        "summary": "Получение информации о статусе пользователя в ИА"
+        "summary": "Получение информации о статусе пользователя в ИА",
+        "deprecated": true
       },
       "parameters": [
         {
@@ -936,6 +957,250 @@
         ],
         "summary": "Получение списка объявлений по сотруднику"
       }
+    },
+    "/checkAhUserV2": {
+      "get": {
+        "description": "Ручка для получения информации по ИА для пользователя. Если запрос делается от имени сотрудника, то необходимо указать заголовок X-Employee-Of.\n",
+        "operationId": "checkAhUserV2",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Данные пользователя о статусе в иерархии аккаунтов",
+                  "properties": {
+                    "avitoCompanyId": {
+                      "description": "ИД компании, к которой принадлежит сотрудник",
+                      "nullable": true,
+                      "type": "integer"
+                    },
+                    "isChief": {
+                      "description": "Признак того, что пользователь является руководителем",
+                      "type": "boolean"
+                    },
+                    "isCompany": {
+                      "description": "Признак того, что пользователь является компанией",
+                      "type": "boolean"
+                    },
+                    "isEmployee": {
+                      "description": "Признак того, что пользователь является сотрудником",
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenApiError"
+                }
+              }
+            },
+            "description": "Ошибка валидации"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenApiError"
+                }
+              }
+            },
+            "description": "Требуется аутентификация"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenApiError"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка метода API"
+          }
+        },
+        "security": [
+          {
+            "AuthorizationCode": [
+              "ah:access"
+            ]
+          },
+          {
+            "ClientCredentials": []
+          }
+        ],
+        "summary": "Получение информации о статусе пользователя в ИА",
+        "tags": [
+          "Иерархия Аккаунтов"
+        ]
+      },
+      "parameters": [
+        {
+          "description": "Токен для авторизации",
+          "in": "header",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "example": "Bearer ACCESS_TOKEN",
+            "type": "string"
+          }
+        },
+        {
+          "description": "список зон доступа, полученных приложением",
+          "example": "ah:access",
+          "in": "header",
+          "name": "X-Oauth-Scopes",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "выбранный флоу авторизации по протоколу OAuth 2.0 (client_credentials/authorization_code)",
+          "example": "authorization_code",
+          "in": "header",
+          "name": "X-Oauth-Flow",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/XIsEmployee"
+        },
+        {
+          "$ref": "#/components/parameters/XEmployeeOf"
+        }
+      ]
+    },
+    "/getAhInfoV1": {
+      "get": {
+        "description": "Ручка для получения информации по ИА для пользователя. Если запрос делается от имени сотрудника, то будет возвращён список компаний, которым он принадлежит.\n",
+        "operationId": "getAhInfoV1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Данные пользователя о статусе в иерархии аккаунтов",
+                  "properties": {
+                    "company": {
+                      "properties": {
+                        "isCompany": {
+                          "description": "Является ли пользователь компанией",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "isCompany"
+                      ],
+                      "type": "object"
+                    },
+                    "employees": {
+                      "items": {
+                        "properties": {
+                          "avitoCompanyId": {
+                            "description": "Идентификатор компании",
+                            "nullable": true,
+                            "type": "integer"
+                          },
+                          "employeeId": {
+                            "description": "Идентификатор сотрудника",
+                            "nullable": true,
+                            "type": "integer"
+                          },
+                          "isChief": {
+                            "description": "Является ли пользователь руководителем",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "isChief"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "employees",
+                    "company"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenApiError"
+                }
+              }
+            },
+            "description": "Требуется аутентификация"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenApiError"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка метода API"
+          }
+        },
+        "security": [
+          {
+            "AuthorizationCode": [
+              "ah:access"
+            ]
+          },
+          {
+            "ClientCredentials": []
+          }
+        ],
+        "summary": "Получение полной информации о статусе пользователя в ИА",
+        "tags": [
+          "Иерархия Аккаунтов"
+        ]
+      },
+      "parameters": [
+        {
+          "description": "Токен для авторизации",
+          "in": "header",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "example": "Bearer ACCESS_TOKEN",
+            "type": "string"
+          }
+        },
+        {
+          "description": "список зон доступа, полученных приложением",
+          "example": "ah:access",
+          "in": "header",
+          "name": "X-Oauth-Scopes",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "выбранный флоу авторизации по протоколу OAuth 2.0 (client_credentials/authorization_code)",
+          "example": "authorization_code",
+          "in": "header",
+          "name": "X-Oauth-Flow",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
     }
   },
   "servers": [

@@ -1,8 +1,8 @@
 /**
  * Domain `autoload` — corresponds to swaggers/autoload.json
  *
- * 17 endpoints: autoload profiles (v1 deprecated + v2), launching uploads, reports,
- * ID mappings, category field documentation.
+ * Endpoints: autoload profiles (v1 deprecated + v2), launching uploads, reports,
+ * ID mappings, category field documentation, uploads v4.
  *
  * Quirks:
  *   - In the swagger, top-level security is not specified and operation-level is empty — in practice
@@ -417,5 +417,130 @@ export const register: DomainRegister = (server, ctx) => {
         .describe('Autoload report identifier (ID); obtain it via autoload_get_reports_v2. Required.'),
     },
     pathParams: ['report_id'],
+  });
+
+  // ────────────────────────────── UPLOADS V4 (current upload progress) ──────────────────────────────
+
+  defineTool(server, ctx, {
+    name: 'autoload_get_uploads_v4',
+    title: 'Autoload: upload list (v4)',
+    risk: 'read',
+    description:
+      'Returns a paginated list of autoload uploads (v4): newest first. Each item includes upload_id, status, ' +
+      'started_at, feed_urls, stats and events. Read-only. Prefer this over older report-list methods when you need ' +
+      'upload_id for autoload_get_current_upload_items_v4 / last-successful flows.',
+    method: 'GET',
+    path: '/autoload/v4/uploads',
+    domain: 'autoload',
+    input: {
+      perPage: z
+        .number()
+        .int()
+        .min(1)
+        .max(50)
+        .optional()
+        .describe('Uploads per page (1–50, default 10). Query name is camelCase perPage.'),
+      page: z.number().int().min(1).optional().describe('Page number (≥ 1, default 1).'),
+      dateFrom: z
+        .string()
+        .optional()
+        .describe('Filter uploads from this datetime (RFC3339), e.g. "2026-05-20T10:00:00Z".'),
+      dateTo: z
+        .string()
+        .optional()
+        .describe('Filter uploads until this datetime (RFC3339), e.g. "2026-05-27T10:00:00Z".'),
+    },
+    queryParams: ['perPage', 'page', 'dateFrom', 'dateTo'],
+  });
+
+  defineTool(server, ctx, {
+    name: 'autoload_get_current_upload_v4',
+    title: 'Autoload: current upload (v4)',
+    risk: 'read',
+    description:
+      'Returns the current (latest in-progress or most recent) autoload upload summary (v4). ' +
+      'Read-only, no parameters. Returns 404 when no suitable upload exists. For listing rows use ' +
+      'autoload_get_current_upload_items_v4; for the last fully successful upload use autoload_get_last_successful_upload_v4.',
+    method: 'GET',
+    path: '/autoload/v4/uploads/current',
+    domain: 'autoload',
+    input: {},
+  });
+
+  defineTool(server, ctx, {
+    name: 'autoload_get_current_upload_items_v4',
+    title: 'Autoload: current upload items (v4)',
+    risk: 'read',
+    description:
+      'Returns listing rows of the current autoload upload (v4): ad_id, avito_id, status, section, messages, feed_name. ' +
+      'Read-only with pagination/filters. Returns 404 when there is no current upload. Use after autoload_upload or while ' +
+      'watching progress via autoload_get_current_upload_v4.',
+    method: 'GET',
+    path: '/autoload/v4/uploads/current/items',
+    domain: 'autoload',
+    input: {
+      query: z
+        .string()
+        .optional()
+        .describe('Filter by one or more feed listing IDs (Id field), separated by "," or "|".'),
+      sections: z
+        .string()
+        .optional()
+        .describe('Filter by report section slugs, comma-separated.'),
+      perPage: z
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('Items per page (1–100, default 20). Query name is camelCase perPage.'),
+      page: z.number().int().min(1).optional().describe('Page number (≥ 1, default 1).'),
+    },
+    queryParams: ['query', 'sections', 'perPage', 'page'],
+  });
+
+  defineTool(server, ctx, {
+    name: 'autoload_get_last_successful_upload_v4',
+    title: 'Autoload: last successful upload (v4)',
+    risk: 'read',
+    description:
+      'Returns the last fully successful autoload upload (v4) that processed all feed listings. ' +
+      'Read-only, no parameters. Returns 404 when none exists. For the absolute latest upload (possibly still finishing) ' +
+      'prefer autoload_get_current_upload_v4.',
+    method: 'GET',
+    path: '/autoload/v4/uploads/last_successful',
+    domain: 'autoload',
+    input: {},
+  });
+
+  defineTool(server, ctx, {
+    name: 'autoload_get_last_successful_upload_items_v4',
+    title: 'Autoload: last successful upload items (v4)',
+    risk: 'read',
+    description:
+      'Returns listing rows of the last successful autoload upload (v4). Read-only with the same filters as ' +
+      'autoload_get_current_upload_items_v4. Returns 404 when no successful upload exists.',
+    method: 'GET',
+    path: '/autoload/v4/uploads/last_successful/items',
+    domain: 'autoload',
+    input: {
+      query: z
+        .string()
+        .optional()
+        .describe('Filter by one or more feed listing IDs (Id field), separated by "," or "|".'),
+      sections: z
+        .string()
+        .optional()
+        .describe('Filter by report section slugs, comma-separated.'),
+      perPage: z
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('Items per page (1–100, default 20). Query name is camelCase perPage.'),
+      page: z.number().int().min(1).optional().describe('Page number (≥ 1, default 1).'),
+    },
+    queryParams: ['query', 'sections', 'perPage', 'page'],
   });
 };

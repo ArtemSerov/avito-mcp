@@ -6,6 +6,16 @@ Versions follow [SemVer](https://semver.org/spec/v2.0.0.html). Dates use UTC. Hi
 
 ## [Unreleased]
 
+### Added
+
+- Account hierarchy: `hierarchy_check_ah_user_v2`, `hierarchy_get_ah_info_v1` (`GET /checkAhUserV2`, `GET /getAhInfoV1`).
+- Autoload uploads v4: list/current/last-successful uploads and their items (`GET /autoload/v4/uploads*`).
+- Promotion: `promotion_get_services_by_items_v2` (`POST /promotion/v2/items/services/get`).
+
+### Changed
+
+- Marked `checkAhUserV1` and `POST /promotion/v1/items/services/get` as deprecated in bundled OpenAPI and tool descriptions; prefer the v2 endpoints above.
+
 ## [2.1.1] - 2026-09-07
 
 ### Documentation

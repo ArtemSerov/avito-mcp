@@ -1,5 +1,5 @@
 /**
- * `hierarchy` domain — swaggers/account-hierarchy.json (5 endpoints).
+ * `hierarchy` domain — swaggers/account-hierarchy.json (7 endpoints).
  * Management of employees and the assignment of listings to employees within the account hierarchy.
  *
  * ⚠️ Write: linkItemsV1 — changes the owner of listings (assignment to employees).
@@ -11,14 +11,43 @@ import { defineTool, type DomainRegister } from '../core/tool-factory.js';
 export const register: DomainRegister = (server, ctx) => {
   defineTool(server, ctx, {
     name: 'hierarchy_check_ah_user_v1',
+    title: 'Hierarchy: user status (v1, deprecated)',
+    risk: 'read',
+    description:
+      'DEPRECATED: use hierarchy_check_ah_user_v2 or hierarchy_get_ah_info_v1. ' +
+      'Checks the status of the current user within the account hierarchy (checkAhUserV1). ' +
+      'Returns the flags isCompany, isChief, isEmployee and avitoCompanyId. Read-only.',
+    method: 'GET',
+    path: '/checkAhUserV1',
+    domain: 'hierarchy',
+    input: {},
+  });
+
+  defineTool(server, ctx, {
+    name: 'hierarchy_check_ah_user_v2',
     title: 'Hierarchy: user status',
     risk: 'read',
     description:
-      'Checks the status of the current user within the account hierarchy (check_ah_user). ' +
-      'Returns the flags isCompany, isChief, isEmployee and avitoCompanyId — whether it is a company, a chief, an employee, and which company it is linked to. ' +
-      'Read-only. Call before hierarchy_link_items_v1 to make sure the user belongs to a hierarchy and has the required role.',
+      'Checks the status of the current user within the account hierarchy (checkAhUserV2). ' +
+      'Returns isCompany, isChief, isEmployee and avitoCompanyId. ' +
+      'If the request is made on behalf of an employee, pass the X-Employee-Of header via the Avito employee context. ' +
+      'Read-only. Prefer this over hierarchy_check_ah_user_v1. Call before hierarchy_link_items_v1 to verify role.',
     method: 'GET',
-    path: '/checkAhUserV1',
+    path: '/checkAhUserV2',
+    domain: 'hierarchy',
+    input: {},
+  });
+
+  defineTool(server, ctx, {
+    name: 'hierarchy_get_ah_info_v1',
+    title: 'Hierarchy: full user info',
+    risk: 'read',
+    description:
+      'Returns full account-hierarchy status for the current user (getAhInfoV1): company.isCompany and ' +
+      'employees[] with avitoCompanyId, employeeId and isChief. ' +
+      'If called as an employee, returns the list of companies the employee belongs to. Read-only.',
+    method: 'GET',
+    path: '/getAhInfoV1',
     domain: 'hierarchy',
     input: {},
   });
@@ -67,7 +96,7 @@ export const register: DomainRegister = (server, ctx) => {
     description:
       'Assigns listings to an employee within the account hierarchy (link_items). Changes the ownership of listings inside the managing account: a repeated call reassigns them to a different employee. ' +
       'Irreversible operation (the previous assignment is not restored automatically); on success returns HTTP 204 with no body. ' +
-      'Requires hierarchy permissions (the account-hierarchy plan); the user state can be checked via hierarchy_check_ah_user_v1, and the employeeId can be taken from hierarchy_get_employees_v1.',
+      'Requires hierarchy permissions (the account-hierarchy plan); the user state can be checked via hierarchy_check_ah_user_v2, and the employeeId can be taken from hierarchy_get_employees_v1.',
     method: 'POST',
     path: '/linkItemsV1',
     domain: 'hierarchy',

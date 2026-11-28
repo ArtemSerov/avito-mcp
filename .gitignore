@@ -54,6 +54,11 @@ docs/mcp-2026-07-28/
 MIGRATION_PLAN.md
 MIGRATION_PROGRESS.md
 
+# Local Avito OpenAPI dumps used for swagger freshness checks (regenerate on demand).
+docs/ref/avito-api-openapi.json
+docs/ref/op-*.json
+docs/swagger.json
+
 # Captured protocol handshakes used to prove the wire did not move across the
 # SDK migration (initialize/tools/prompts/resources dumps plus the throwaway
 # probes that produced them). Evidence for a review, not a source: it is large,

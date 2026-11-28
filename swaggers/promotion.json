@@ -706,6 +706,32 @@
           }
         },
         "type": "object"
+      },
+      "GetServicesByItemsV2Resp": {
+        "properties": {
+          "degraded": {
+            "description": "true — данные об услугах получены в режиме деградации; ответ может быть неполным. false — данные получены без деградации.",
+            "type": "boolean"
+          },
+          "errors": {
+            "description": "Информация об ошибках по объявлениям",
+            "items": {
+              "$ref": "#/components/schemas/ErrorByItemV1"
+            },
+            "type": "array"
+          },
+          "items": {
+            "description": "Информация об услугах продвижения по объявлениям",
+            "items": {
+              "$ref": "#/components/schemas/ServicesByItemV1"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "degraded"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -1275,7 +1301,8 @@
         "summary": "Список услуг продвижения",
         "tags": [
           "Promotion"
-        ]
+        ],
+        "deprecated": true
       }
     },
     "/promotion/v1/items/services/orders/get": {
@@ -1485,6 +1512,116 @@
           "Promotion"
         ]
       }
+    },
+    "/promotion/v2/items/services/get": {
+      "post": {
+        "description": "Получение списка активных услуг продвижения по объявлениям.\nПри частичном ответе проверяйте поле `degraded`.\n\n**Rate limit:** 100 RPM\n",
+        "operationId": "get_services_by_items_v2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetServicesByItemsV1Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetServicesByItemsV2Resp"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonError"
+                }
+              }
+            },
+            "description": "Ошибка валидации"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonError"
+                }
+              }
+            },
+            "description": "Ошибка авторизации"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonError"
+                }
+              }
+            },
+            "description": "Ошибка доступа"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonError"
+                }
+              }
+            },
+            "description": "Объявления не найдены"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonError"
+                }
+              }
+            },
+            "description": "Ошибка обработки запроса"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonError"
+                }
+              }
+            },
+            "description": "Внутренняя ошибка сервиса"
+          }
+        },
+        "security": [
+          {
+            "AuthorizationCode": [
+              "items:info"
+            ]
+          },
+          {
+            "ClientCredentials": []
+          }
+        ],
+        "summary": "Список услуг продвижения",
+        "tags": [
+          "Promotion",
+          "Продвижение"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/AuthHeader"
+        },
+        {
+          "$ref": "#/components/parameters/XIsEmployee"
+        }
+      ]
     }
   },
   "servers": [

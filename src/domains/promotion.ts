@@ -1,5 +1,5 @@
 /**
- * Domain `promotion` — swaggers/promotion.json (7 endpoints).
+ * Domain `promotion` — swaggers/promotion.json (8 endpoints).
  * BBIP = "big budget integrated promotion" — Avito's bundled promotion services.
  *
  * ⚠️ Write: create_bbip_order — a REAL PURCHASE of promotion that spends money from the balance.
@@ -247,14 +247,38 @@ export const register: DomainRegister = (server, ctx) => {
 
   defineTool(server, ctx, {
     name: 'promotion_get_services_by_items_v1',
+    title: 'Promotion: services by listings (v1, deprecated)',
+    risk: 'read',
+    description:
+      'DEPRECATED: prefer promotion_get_services_by_items_v2. ' +
+      'Returns active promotion services for the specified listings (v1): slug, name and startDate/endDate. ' +
+      'READ-ONLY: spends NO money.',
+    method: 'POST',
+    path: '/promotion/v1/items/services/get',
+    domain: 'promotion',
+    input: {
+      itemIds: z
+        .array(z.number().int().positive())
+        .min(1)
+        .max(100)
+        .optional()
+        .describe(
+          'Avito listing IDs (int64) for which active promotion services are needed. Up to 100.',
+        ),
+    },
+    body: { contentType: 'application/json', fields: ['itemIds'] },
+  });
+
+  defineTool(server, ctx, {
+    name: 'promotion_get_services_by_items_v2',
     title: 'Promotion: services by listings',
     risk: 'read',
     description:
-      'Returns active promotion services for the specified listings: for each listing, a list of services with ' +
-      'slug, name and startDate/endDate dates. READ-ONLY: spends NO money. Use it to find out which ' +
-      'promotion is already enabled and until what date it is active (not to be confused with suggests, which propose new budget options).',
+      'Returns active promotion services for the specified listings (v2). READ-ONLY: spends NO money. ' +
+      'On a partial response check the `degraded` field. Prefer this over promotion_get_services_by_items_v1. ' +
+      'Rate limit: 100 RPM. Not to be confused with BBIP suggests, which propose new budget options.',
     method: 'POST',
-    path: '/promotion/v1/items/services/get',
+    path: '/promotion/v2/items/services/get',
     domain: 'promotion',
     input: {
       itemIds: z
